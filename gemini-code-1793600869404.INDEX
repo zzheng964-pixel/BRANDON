@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>睿睿的個人名片 — PERSONAL PORTAL</title>
+    <meta name="description" content="玄藝閣(睿睿) 的個人數位名片與品牌入口。">
+    <style>
+        :root {
+            --bg-main: #121316;
+            --bg-secondary: rgba(26, 27, 32, 0.85);
+            --bg-card: rgba(30, 32, 38, 0.75);
+            --surface-translucent: rgba(26, 27, 32, 0.90);
+            --text-primary: #F0F2F5;
+            --text-secondary: #C4C8D0;
+            --text-muted: #8E94A0;
+            --border-subtle: rgba(255, 255, 255, 0.18);
+            --border-strong: rgba(255, 255, 255, 0.5);
+            --glow-color: rgba(255, 255, 255, 0.35);
+            --glow-color-active: rgba(255, 255, 255, 0.65);
+            --threads-glow: rgba(255, 255, 255, 0.8);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            cursor: none !important; /* 隱藏預設鼠標以使用自訂圓形鼠標 */
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans TC", sans-serif;
+            background: linear-gradient(135deg, #18191c 0%, #121316 50%, #0d0e10 100%);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            line-height: 1.6;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* 煙霧 Canvas 動態背景 */
+        #smoke-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* 自訂圓形鼠標 */
+        #custom-cursor-dot {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 8px;
+            height: 8px;
+            background-color: #F0F2F5;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 9999;
+            transform: translate(-50%, -50%);
+            will-change: transform;
+            box-shadow: 0 0 10px #FFFFFF;
+        }
+
+        #cursor-follower {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 36px;
+            height: 36px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 9998;
+            transform: translate(-50%, -50%);
+            transition: width 0.2s, height 0.2s, background-color 0.2s, border-color 0.2s;
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.15);
+        }
+
+        body:hover #cursor-follower.active {
+            width: 52px;
+            height: 52px;
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.7);
+            box-shadow: 0 0 25px rgba(255, 255, 255, 0.4);
+        }
+
+        /* Header */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.5rem 2rem;
+            border-bottom: 1px solid var(--border-subtle);
+            background: var(--bg-secondary);
+            backdrop-filter: blur(12px);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.4), 0 1px 10px var(--glow-color);
+            z-index: 10;
+        }
+
+        .header-brand {
+            font-size: 0.95rem;
+            font-weight: 500;
+            color: var(--text-primary);
+            letter-spacing: 0.05em;
+            text-decoration: none;
+            text-shadow: 0 0 8px rgba(255, 255, 255, 0.3);
+        }
+
+        .header-meta {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+        }
+
+        /* Main Container */
+        .container {
+            max-width: 1200px;
+            width: 100%;
+            margin: 2rem auto;
+            padding: 0 1.5rem;
+            display: grid;
+            grid-template-columns: 380px 1fr;
+            gap: 2rem;
+            flex: 1;
+            perspective: 1000px;
+            z-index: 10;
+        }
+
+        @media (max-width: 900px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Interactive Card Base Style — 發光框線核心效果 */
+        .interactive-card {
+            background: var(--bg-card);
+            backdrop-filter: blur(14px);
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.3s ease-out, border-color 0.3s ease, box-shadow 0.3s ease;
+            transform-style: preserve-3d;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4), 0 0 12px var(--glow-color);
+        }
+
+        .interactive-card::before {
+            content: "";
+            position: absolute;
+            top: var(--mouse-y, -100px);
+            left: var(--mouse-x, -100px);
+            width: 250px;
+            height: 250px;
+            background: radial-gradient(circle, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0) 70%);
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .interactive-card:hover::before {
+            opacity: 1;
+        }
+
+        .interactive-card:hover {
+            border-color: var(--border-strong);
+            box-shadow: 0 12px 35px rgba(0, 0, 0, 0.6), 0 0 22px var(--glow-color-active);
+        }
+
+        /* Threads 專屬極簡優化效果 */
+        .threads-card-special {
+            position: relative;
+            background: linear-gradient(145deg, rgba(35, 37, 45, 0.85) 0%, rgba(22, 24, 30, 0.8) 100%);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .threads-card-special:hover {
+            border-color: rgba(255, 255, 255, 0.7);
+            box-shadow: 0 14px 40px rgba(0, 0, 0, 0.7), 0 0 25px rgba(255, 255, 255, 0.4), inset 0 0 15px rgba(255, 255, 255, 0.05);
+        }
+
+        .threads-card-special .social-icon-threads {
+            width: 24px;
+            height: 24px;
+            fill: #FFFFFF;
+            filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.5));
+            transition: transform 0.3s ease, filter 0.3s ease;
+        }
+
+        .threads-card-special:hover .social-icon-threads {
+            transform: scale(1.15) rotate(-4deg);
+            filter: drop-shadow(0 0 12px rgba(255, 255, 255, 0.9));
+        }
+
+        .threads-badge {
+            font-size: 0.7rem;
+            color: rgba(255, 255, 255, 0.85);
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 0.15rem 0.5rem;
+            border-radius: 20px;
+            margin-left: auto;
+            letter-spacing: 0.05em;
+        }
+
+        /* Profile Panel */
+        .profile-panel {
+            padding: 2.5rem 2rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            height: fit-content;
+        }
+
+        /* 大頭貼慢速旋轉動畫 */
+        @keyframes avatarRotate {
+            from {
+                transform: rotate(0deg);
+            }
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .profile-logo-wrap {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            overflow: hidden;
+            border: 1px solid var(--border-strong);
+            background: var(--bg-secondary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 15px var(--glow-color-active);
+            transition: box-shadow 0.3s ease;
+        }
+
+        .profile-logo-wrap img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 50%;
+            animation: avatarRotate 20s linear infinite;
+            will-change: transform;
+            transition: animation-duration 0.3s ease;
+        }
+
+        .profile-logo-wrap:hover {
+            box-shadow: 0 0 25px var(--glow-color-active);
+        }
+
+        .profile-logo-wrap:hover img {
+            animation-duration: 10s;
+        }
+
+        .profile-names h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.2);
+        }
+
+        .profile-names h2 {
+            font-size: 1rem;
+            color: var(--text-muted);
+            font-weight: 400;
+            margin-top: 0.2rem;
+        }
+
+        .profile-location {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .profile-bio {
+            font-size: 0.95rem;
+            color: var(--text-secondary);
+        }
+
+        .profile-email {
+            font-size: 0.9rem;
+            color: var(--text-primary);
+            text-decoration: none;
+            padding: 0.75rem 1rem;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border-subtle);
+            border-radius: 8px;
+            text-align: center;
+            transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+        }
+
+        .profile-email:hover {
+            border-color: var(--border-strong);
+            background: rgba(255, 255, 255, 0.08);
+            box-shadow: 0 0 12px var(--glow-color);
+        }
+
+        .profile-quote {
+            margin-top: 1rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid var(--border-subtle);
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            letter-spacing: 0.05em;
+        }
+
+        /* Right Panel Tabs & Content */
+        .content-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .tabs-header {
+            display: flex;
+            gap: 0.5rem;
+            border-bottom: 1px solid var(--border-subtle);
+            padding-bottom: 0.5rem;
+        }
+
+        .tab-btn {
+            background: transparent;
+            border: 1px solid var(--border-subtle);
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            font-weight: 500;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            transition: color 0.2s, background 0.2s, border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .tab-btn:hover {
+            color: var(--text-primary);
+            background: rgba(255, 255, 255, 0.05);
+            border-color: var(--border-strong);
+        }
+
+        .tab-btn.active {
+            color: var(--text-primary);
+            background: var(--bg-card);
+            border-color: var(--border-strong);
+            box-shadow: 0 0 12px var(--glow-color);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        /* Social Cards Grid */
+        .social-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 1rem;
+        }
+
+        .social-card {
+            padding: 1.25rem;
+            text-decoration: none;
+            color: inherit;
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+        }
+
+        .social-card-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .social-icon {
+            width: 22px;
+            height: 22px;
+            fill: var(--text-primary);
+            filter: drop-shadow(0 0 4px var(--glow-color));
+            transition: transform 0.2s, filter 0.2s;
+        }
+
+        .social-card:hover .social-icon {
+            transform: scale(1.1);
+            filter: drop-shadow(0 0 8px var(--glow-color-active));
+        }
+
+        .social-card-title {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .social-card-desc {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        /* Guestbook */
+        .guestbook-section {
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .guestbook-form {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+        }
+
+        .form-group label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .form-group input,
+        .form-group textarea {
+            background: rgba(18, 19, 22, 0.8);
+            border: 1px solid var(--border-subtle);
+            border-radius: 6px;
+            padding: 0.75rem;
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 0.9rem;
+            resize: vertical;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: var(--border-strong);
+            box-shadow: 0 0 10px var(--glow-color);
+        }
+
+        .form-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .char-count {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .btn-submit {
+            background: var(--text-primary);
+            color: #121316;
+            border: 1px solid var(--border-strong);
+            padding: 0.6rem 1.25rem;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            transition: opacity 0.2s, box-shadow 0.2s;
+            box-shadow: 0 0 10px var(--glow-color);
+        }
+
+        .btn-submit:hover {
+            opacity: 0.88;
+            box-shadow: 0 0 18px var(--glow-color-active);
+        }
+
+        .guestbook-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            border-top: 1px solid var(--border-subtle);
+            padding-top: 1.5rem;
+        }
+
+        .guestbook-item {
+            background: rgba(18, 19, 22, 0.6);
+            border: 1px solid var(--border-subtle);
+            border-radius: 8px;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+        }
+
+        .guestbook-item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .guestbook-item-name {
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: var(--text-primary);
+        }
+
+        .guestbook-item-time {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .guestbook-item-text {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            word-break: break-all;
+        }
+
+        .btn-delete {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            align-self: flex-end;
+            padding: 0.2rem 0.4rem;
+        }
+
+        .btn-delete:hover {
+            color: #ff6b6b;
+        }
+
+        .empty-state {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            text-align: center;
+            padding: 2rem 0;
+        }
+
+        /* About Section */
+        .about-section {
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .about-block h3 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 0.5rem;
+        }
+
+        .about-block p {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .metadata-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .metadata-item {
+            background: rgba(18, 19, 22, 0.6);
+            border: 1px solid var(--border-subtle);
+            padding: 0.75rem 1rem;
+            border-radius: 6px;
+        }
+
+        .metadata-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .metadata-value {
+            font-size: 0.9rem;
+            color: var(--text-primary);
+            margin-top: 0.2rem;
+        }
+
+        /* Modal */
+        .modal-backdrop {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(6px);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            padding: 1rem;
+        }
+
+        .modal-backdrop.active {
+            display: flex;
+        }
+
+        .modal-box {
+            background: #1A1B20;
+            border: 1px solid var(--border-strong);
+            border-radius: 12px;
+            width: 100%;
+            max-width: 360px;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1.25rem;
+            text-align: center;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.6), 0 0 20px var(--glow-color);
+        }
+
+        .modal-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .modal-id {
+            font-size: 0.95rem;
+            color: var(--text-secondary);
+            background: rgba(18, 19, 22, 0.8);
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            border: 1px solid var(--border-subtle);
+            width: 100%;
+        }
+
+        .modal-qr {
+            width: 160px;
+            height: 160px;
+            background: rgba(18, 19, 22, 0.8);
+            border: 1px solid var(--border-subtle);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .modal-qr img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 0.75rem;
+            width: 100%;
+        }
+
+        .modal-btn {
+            flex: 1;
+            padding: 0.6rem;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-primary);
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--border-strong);
+        }
+
+        .btn-primary {
+            background: var(--text-primary);
+            border: 1px solid var(--border-strong);
+            color: #121316;
+            box-shadow: 0 0 10px var(--glow-color);
+        }
+
+        .btn-primary:hover {
+            opacity: 0.88;
+            box-shadow: 0 0 15px var(--glow-color-active);
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            padding: 2rem;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            border-top: 1px solid var(--border-subtle);
+            background: var(--bg-secondary);
+            backdrop-filter: blur(12px);
+            z-index: 10;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Canvas 煙霧背景 -->
+    <canvas id="smoke-canvas"></canvas>
+
+    <!-- 自訂圓形鼠標元素 -->
+    <div id="custom-cursor-dot"></div>
+    <div id="cursor-follower"></div>
+
+    <header>
+        <a href="#" class="header-brand" id="header-brand-text">睿睿的個人名片</a>
+        <div class="header-meta">PERSONAL PORTAL / 2026</div>
+    </header>
+
+    <div class="container">
+        <!-- Profile Panel -->
+        <aside class="profile-panel interactive-card">
+            <div class="profile-logo-wrap">
+                <img id="profile-logo" src="https://cdn.phototourl.com/member/2026-11-02-cf7e6cf9-a47a-45a3-9445-b15bd97aca04.png" alt="Logo">
+            </div>
+            <div class="profile-names">
+                <h1 id="profile-chinese-name">玄藝閣(睿睿)</h1>
+                <h2 id="profile-name">Xuan Art House</h2>
+            </div>
+            <div class="profile-location" id="profile-location">
+                📍 苗栗縣，台灣
+            </div>
+            <p class="profile-bio" id="profile-bio">
+                把信仰做成風格，把傳統化成藝術。
+            </p>
+            <a href="mailto:zzheng964@gmail.com" class="profile-email" id="profile-email">zzheng964@gmail.com</a>
+            
+            <div class="profile-quote">
+                信仰、藝術、空間
+            </div>
+        </aside>
+
+        <!-- Right Panel Tabs & Content -->
+        <main class="content-panel">
+            <div class="tabs-header">
+                <button class="tab-btn active" onclick="switchTab('social', event)">社群連結</button>
+                <button class="tab-btn" onclick="switchTab('guestbook', event)">留言板</button>
+                <button class="tab-btn" onclick="switchTab('about', event)">關於我</button>
+            </div>
+
+            <!-- Tab 1: Social Links -->
+            <div id="tab-social" class="tab-content active">
+                <div class="social-grid">
+                    <!-- Instagram Card -->
+                    <a href="https://instagram.com/mky_studio10" target="_blank" class="social-card interactive-card" id="card-instagram">
+                        <div class="social-card-header">
+                            <svg class="social-icon" viewBox="0 0 24 24">
+                                <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/>
+                            </svg>
+                            <div class="social-card-title">Instagram</div>
+                        </div>
+                        <div class="social-card-desc">分享生活、攝影與創作內容。</div>
+                    </a>
+
+                    <!-- Facebook Card -->
+                    <a href="https://www.facebook.com/p/MKY-studio-61567844047459/" target="_blank" class="social-card interactive-card" id="card-facebook">
+                        <div class="social-card-header">
+                            <svg class="social-icon" viewBox="0 0 24 24">
+                                <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
+                            </svg>
+                            <div class="social-card-title">Facebook</div>
+                        </div>
+                        <div class="social-card-desc">MKY studio</div>
+                    </a>
+
+                    <!-- Threads Card (專屬升級質感樣式) -->
+                    <a href="https://threads.net/@mky_studio10" target="_blank" class="social-card interactive-card threads-card-special" id="card-threads">
+                        <div class="social-card-header">
+                            <svg class="social-icon-threads" viewBox="0 0 24 24">
+                                <path d="M12.186 24c-3.149 0-5.877-.962-7.892-2.781-2.224-2.008-3.354-4.873-3.27-8.283.088-3.568 1.4-6.49 3.795-8.452 2.37-1.94 5.6-2.94 9.356-2.894 3.722.046 6.84 1.1 9.014 3.05 2.126 1.907 3.235 4.67 3.208 8.006-.027 3.323-1.077 6.096-3.043 8.016-1.91 1.865-4.526 2.875-7.772 2.923-3.329.049-6.071-.954-7.928-2.902-1.748-1.834-2.6-4.402-2.464-7.426.136-3.023 1.258-5.46 3.245-7.05 1.89-1.512 4.417-2.298 7.306-2.274 2.802.023 5.163.784 6.83 2.258l-1.42 1.66c-1.353-1.185-3.23-1.79-5.466-1.808-2.272-.018-4.244.595-5.694 1.76-1.51 1.213-2.366 3.07-2.47 5.367-.105 2.296.536 4.248 1.854 5.64 1.378 1.455 3.447 2.203 5.986 2.166 2.479-.036 4.453-.807 5.86-2.292 1.34-1.412 2.05-3.486 2.07-5.992.02-2.528-.804-4.606-2.38-6.007-1.636-1.456-4.004-2.247-6.846-2.282-3.003-.036-5.553.754-7.373 2.284-1.884 1.583-2.922 3.96-2.99 6.873-.067 2.91.806 5.342 2.522 7.032 1.545 1.523 3.69 2.288 6.376 2.28 2.607-.008 4.777-.736 6.45-2.163l1.454 1.63c-2.02 1.716-4.646 2.593-7.805 2.603z"/>
+                            </svg>
+                            <div class="social-card-title">Threads</div>
+                            <span class="threads-badge">@mky_studio10</span>
+                        </div>
+                        <div class="social-card-desc">靈感紀錄、日常想法與極簡對話。</div>
+                    </a>
+
+                    <!-- LINE Card -->
+                    <div class="social-card interactive-card" onclick="openLineModal()">
+                        <div class="social-card-header">
+                            <svg class="social-icon" viewBox="0 0 24 24">
+                                <path d="M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63h-2.425v1.125h2.425c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-3.056c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63h3.056c.349 0 .63.285.63.63 0 .349-.281.63-.63.63h-2.425v1.125h2.425zm-3.85-2.385c.349 0 .63.285.63.63v4.773c0 .345-.281.63-.63.63-.346 0-.63-.285-.63-.63V8.108c0-.345.284-.63.63-.63zm-2.483 0c.349 0 .63.285.63.63v4.773c0 .345-.281.63-.63.63-.171 0-.323-.067-.437-.179l-2.617-3.486v3.035c0 .345-.285.63-.63.63-.349 0-.63-.285-.63-.63V8.108c0-.345.281-.63.63-.63.174 0 .326.067.44.18l2.614 3.483V8.108c0-.345.282-.63.63-.63zm-6.289 0c.349 0 .63.285.63.63v4.773c0 .345-.281.63-.63.63H3.685c-.349 0-.63-.285-.63-.63V8.108c0-.345.281-.63.63-.63.348 0 .63.285.63.63v4.143h1.792c.348 0 .63.285.63.63zM12 2C6.477 2 2 5.922 2 10.763c0 4.329 3.562 7.973 8.361 8.653.326.071.768.216.88.495.1.252.065.648.031.905-.054.407-.25 1.591-.284 1.93-.05.474.22.929.743.682.523-.247 5.641-3.322 7.697-5.688C21.139 15.753 22 13.376 22 10.763 22 5.922 17.523 2 12 2z"/>
+                            </svg>
+                            <div class="social-card-title">LINE</div>
+                        </div>
+                        <div class="social-card-desc">透過 LINE 聯絡。</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab 2: Guestbook -->
+            <div id="tab-guestbook" class="tab-content">
+                <section class="guestbook-section interactive-card">
+                    <form class="guestbook-form" onsubmit="handleGuestbookSubmit(event)">
+                        <div class="form-group">
+                            <label for="guest-name">姓名</label>
+                            <input type="text" id="guest-name" required placeholder="請輸入您的姓名">
+                        </div>
+                        <div class="form-group">
+                            <label for="guest-message">留言內容</label>
+                            <textarea id="guest-message" rows="3" maxlength="150" required placeholder="請輸入留言內容..." oninput="updateCharCount(this)"></textarea>
+                        </div>
+                        <div class="form-footer">
+                            <span class="char-count" id="char-count">0 / 150</span>
+                            <button type="submit" class="btn-submit">送出留言</button>
+                        </div>
+                    </form>
+
+                    <div class="guestbook-list" id="guestbook-list">
+                        <!-- Guestbook items will load here -->
+                    </div>
+                </section>
+            </div>
+
+            <!-- Tab 3: About -->
+            <div id="tab-about" class="tab-content">
+                <section class="about-section interactive-card">
+                    <div class="about-block">
+                        <h3>個人簡介 & 設計理念</h3>
+                        <p>把信仰做成風格，把傳統化成藝術。</p>
+                        
+                        <div class="metadata-grid">
+                            <div class="metadata-item">
+                                <div class="metadata-label">設計風格</div>
+                                <div class="metadata-value">傳統廟宇</div>
+                            </div>
+                            <div class="metadata-item">
+                                <div class="metadata-label">專業領域</div>
+                                <div class="metadata-value">傳統手藝</div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- LINE Modal -->
+    <div class="modal-backdrop" id="line-modal">
+        <div class="modal-box">
+            <div class="modal-title">加入 LINE 好友</div>
+            <div class="modal-id" id="modal-line-id">aaaccc0808</div>
+            <div class="modal-qr">
+                <img id="modal-line-qr" src="assets/images/line-qr-placeholder.png" alt="LINE QR Code">
+            </div>
+            <div class="modal-actions">
+                <button class="modal-btn btn-secondary" onclick="closeLineModal()">關閉</button>
+                <button class="modal-btn btn-primary" onclick="copyLineId()">複製 ID</button>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        &copy; 2026 玄藝閣(睿睿). All rights reserved.
+    </footer>
+
+    <script>
+        // Canvas 高級煙霧流動與擴散系統
+        const canvas = document.getElementById('smoke-canvas');
+        const ctx = canvas.getContext('2d');
+
+        let particles = [];
+        const particleCount = 28;
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        class SmokeParticle {
+            constructor() {
+                this.reset(true);
+            }
+
+            reset(initial = false) {
+                this.x = Math.random() * canvas.width;
+                this.y = initial ? Math.random() * canvas.height : canvas.height + Math.random() * 100;
+                this.radius = Math.random() * 220 + 150;
+                this.maxOpacity = Math.random() * 0.12 + 0.04;
+                this.opacity = initial ? Math.random() * this.maxOpacity : 0;
+                this.growthSpeed = Math.random() * 0.15 + 0.05;
+                this.vx = (Math.random() - 0.5) * 0.4; 
+                this.vy = -(Math.random() * 0.35 + 0.15); 
+                this.angle = Math.random() * Math.PI * 2;
+                this.spin = (Math.random() - 0.5) * 0.002;
+            }
+
+            update() {
+                this.x += this.vx + Math.sin(this.angle) * 0.3;
+                this.y += this.vy;
+                this.angle += this.spin;
+                this.radius += this.growthSpeed;
+
+                if (this.opacity < this.maxOpacity && this.y > canvas.height * 0.2) {
+                    this.opacity += 0.0006;
+                } else if (this.y < canvas.height * 0.2) {
+                    this.opacity -= 0.0008;
+                }
+
+                if (this.opacity <= 0 || this.y < -this.radius) {
+                    this.reset();
+                }
+            }
+
+            draw() {
+                if (this.opacity <= 0) return;
+                ctx.save();
+                ctx.beginPath();
+
+                const gradient = ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, this.radius);
+                gradient.addColorStop(0, `rgba(220, 225, 235, ${this.opacity})`);
+                gradient.addColorStop(0.4, `rgba(180, 185, 200, ${this.opacity * 0.5})`);
+                gradient.addColorStop(0.8, `rgba(120, 125, 140, ${this.opacity * 0.15})`);
+                gradient.addColorStop(1, 'rgba(0, 0, 0, 0)');
+
+                ctx.fillStyle = gradient;
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        function initSmoke() {
+            particles = [];
+            for (let i = 0; i < particleCount; i++) {
+                particles.push(new SmokeParticle());
+            }
+        }
+
+        function animateSmoke() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+            });
+            requestAnimationFrame(animateSmoke);
+        }
+
+        initSmoke();
+        animateSmoke();
+
+        // 個人設定資料
+        const STUDENT_CONFIG = {
+            name: "Xuan Art House",
+            chineseName: "玄藝閣(睿睿)",
+            brand: "睿睿",
+            location: "苗栗縣，台灣",
+            email: "zzheng964@gmail.com",
+            instagram: "https://instagram.com/mky_studio10",
+            instagramUsername: "@mky_studio10",
+            facebook: "https://www.facebook.com/p/MKY-studio-61567844047459/",
+            facebookUsername: "MKY studio",
+            threads: "https://threads.net/@mky_studio10",
+            threadsUsername: "@mky_studio10",
+            lineId: "aaaccc0808",
+            logo: "https://cdn.phototourl.com/member/2026-11-02-cf7e6cf9-a47a-45a3-9445-b15bd97aca04.png",
+            lineQrCode: "assets/images/line-qr-placeholder.png",
+            bio: "把信仰做成風格，把傳統化成藝術。"
+        };
+
+        // 自訂圓形鼠標跟隨
+        const cursorDot = document.getElementById('custom-cursor-dot');
+        const cursorFollower = document.getElementById('cursor-follower');
+
+        document.addEventListener('mousemove', (e) => {
+            const x = e.clientX;
+            const y = e.clientY;
+
+            cursorDot.style.left = `${x}px`;
+            cursorDot.style.top = `${y}px`;
+            cursorFollower.style.left = `${x}px`;
+            cursorFollower.style.top = `${y}px`;
+        });
+
+        // 卡片 3D 傾斜與微光跟隨
+        document.querySelectorAll('.interactive-card').forEach(card => {
+            card.addEventListener('mousemove', (e) => {
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+
+                card.style.setProperty('--mouse-x', `${x}px`);
+                card.style.setProperty('--mouse-y', `${y}px`);
+
+                const centerX = rect.width / 2;
+                const centerY = rect.height / 2;
+                const rotateX = ((y - centerY) / centerY) * -6;
+                const rotateY = ((x - centerX) / centerX) * 6;
+
+                card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateZ(5px)`;
+            });
+
+            card.addEventListener('mouseleave', () => {
+                card.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg) translateZ(0px)';
+            });
+
+            card.addEventListener('mouseenter', () => {
+                cursorFollower.classList.add('active');
+            });
+
+            card.addEventListener('mouseleave', () => {
+                cursorFollower.classList.remove('active');
+            });
+        });
+
+        // 初始化頁面內容
+        document.addEventListener("DOMContentLoaded", () => {
+            document.getElementById("profile-chinese-name").textContent = STUDENT_CONFIG.chineseName;
+            document.getElementById("profile-name").textContent = STUDENT_CONFIG.name;
+            document.getElementById("profile-location").textContent = "📍 " + STUDENT_CONFIG.location;
+            document.getElementById("profile-bio").textContent = STUDENT_CONFIG.bio;
+            
+            const emailEl = document.getElementById("profile-email");
+            emailEl.textContent = STUDENT_CONFIG.email;
+            emailEl.href = "mailto:" + STUDENT_CONFIG.email;
+
+            document.getElementById("header-brand-text").textContent = STUDENT_CONFIG.brand + "的個人名片";
+            document.getElementById("profile-logo").src = STUDENT_CONFIG.logo;
+            document.getElementById("modal-line-id").textContent = STUDENT_CONFIG.lineId;
+            document.getElementById("modal-line-qr").src = STUDENT_CONFIG.lineQrCode;
+
+            // 社群卡片連結綁定
+            document.getElementById("card-instagram").href = STUDENT_CONFIG.instagram;
+            document.getElementById("card-facebook").href = STUDENT_CONFIG.facebook;
+            document.getElementById("card-threads").href = STUDENT_CONFIG.threads;
+
+            loadGuestbook();
+        });
+
+        // 切換 Tab
+        function switchTab(tabName, event) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+
+            document.getElementById('tab-' + tabName).classList.add('active');
+            event.currentTarget.classList.add('active');
+        }
+
+        // LINE Modal 彈窗
+        function openLineModal() {
+            document.getElementById('line-modal').classList.add('active');
+        }
+
+        function closeLineModal() {
+            document.getElementById('line-modal').classList.remove('active');
+        }
+
+        function copyLineId() {
+            navigator.clipboard.writeText(STUDENT_CONFIG.lineId).then(() => {
+                alert('已複製');
+            });
+        }
+
+        // 留言板字數計算
+        function updateCharCount(textarea) {
+            const currentLength = textarea.value.length;
+            document.getElementById('char-count').textContent = currentLength + " / 150";
+        }
+
+        // 留言板 LocalStorage 儲存與載入
+        const GUESTBOOK_KEY = 'student_portal_guestbook';
+
+        function loadGuestbook() {
+            const listEl = document.getElementById('guestbook-list');
+            const messages = JSON.parse(localStorage.getItem(GUESTBOOK_KEY)) || [];
+
+            if (messages.length === 0) {
+                listEl.innerHTML = '<div class="empty-state">目前還沒有留言。</div>';
+                return;
+            }
+
+            listEl.innerHTML = messages.map((msg, index) => `
+                <div class="guestbook-item">
+                    <div class="guestbook-item-header">
+                        <span class="guestbook-item-name">${escapeHTML(msg.name)}</span>
+                        <span class="guestbook-item-time">${msg.time}</span>
+                    </div>
+                    <div class="guestbook-item-text">${escapeHTML(msg.text)}</div>
+                    <button class="btn-delete" onclick="deleteMessage(${index})">刪除</button>
+                </div>
+            `).join('');
+        }
+
+        function handleGuestbookSubmit(event) {
+            event.preventDefault();
+            const nameInput = document.getElementById('guest-name');
+            const messageInput = document.getElementById('guest-message');
+
+            const newMessage = {
+                name: nameInput.value.trim(),
+                text: messageInput.value.trim(),
+                time: new Date().toLocaleDateString('zh-TW') + ' ' + new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' })
+            };
+
+            const messages = JSON.parse(localStorage.getItem(GUESTBOOK_KEY)) || [];
+            messages.unshift(newMessage);
+            localStorage.setItem(GUESTBOOK_KEY, JSON.stringify(messages));
+
+            nameInput.value = '';
+            messageInput.value = '';
+            document.getElementById('char-count').textContent = '0 / 150';
+
+            loadGuestbook();
+        }
+
+        function deleteMessage(index) {
+            const messages = JSON.parse(localStorage.getItem(GUESTBOOK_KEY)) || [];
+            messages.splice(index, 1);
+            localStorage.setItem(GUESTBOOK_KEY, JSON.stringify(messages));
+            loadGuestbook();
+        }
+
+        function escapeHTML(str) {
+            return str.replace(/[&<>'"]/g, 
+                tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&#34;' }[tag] || tag)
+            );
+        }
+    </script>
+</body>
+</html>
